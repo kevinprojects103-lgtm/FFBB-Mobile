@@ -10,6 +10,9 @@ import flixel.input.keyboard.FlxKey;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import meta.MusicBeat.MusicBeatSubState;
+#if mobile
+import mobile.controls.TouchInput;
+#end
 
 using StringTools;
 
@@ -76,7 +79,7 @@ class OptionsSubstate extends MusicBeatSubState
 		submenuText.antialiasing = true;
 		submenuGroup.add(submenuText);
 
-		var submenuText2 = new FlxText(0, 0, "Escape to Cancel");
+		var submenuText2 = new FlxText(0, 0, #if mobile "B to Cancel" #else "Escape to Cancel" #end);
 		submenuText2.setFormat(Paths.font("sponge.otf"), 60, FlxColor.YELLOW, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		submenuText2.screenCenter();
 		submenuText2.y += 55;
@@ -99,14 +102,14 @@ class OptionsSubstate extends MusicBeatSubState
 		submenuOffsetText2.antialiasing = true;
 		submenuoffsetGroup.add(submenuOffsetText2);
 
-		var submenuOffsetText3 = new FlxText(0, 0, 0, "Escape to Cancel");
+		var submenuOffsetText3 = new FlxText(0, 0, 0, #if mobile "B to Cancel" #else "Escape to Cancel" #end);
 		submenuOffsetText3.setFormat(Paths.font("sponge.otf"), 60, FlxColor.YELLOW, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		submenuOffsetText3.screenCenter();
 		submenuOffsetText3.y += 102;
 		submenuOffsetText3.antialiasing = true;
 		submenuoffsetGroup.add(submenuOffsetText3);
 
-		var submenuOffsetText4 = new FlxText(0, 0, 0, "Enter to Save");
+		var submenuOffsetText4 = new FlxText(0, 0, 0, #if mobile "A to Save" #else "Enter to Save" #end);
 		submenuOffsetText4.setFormat(Paths.font("sponge.otf"), 60, FlxColor.YELLOW, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		submenuOffsetText4.screenCenter();
 		submenuOffsetText4.y += 180;
@@ -128,6 +131,10 @@ class OptionsSubstate extends MusicBeatSubState
 		submenu.visible = false;
 		submenuGroup.visible = false;
 		submenuoffsetGroup.visible = false;
+
+		#if mobile
+		addVirtualPad(LEFT_FULL, A_B);
+		#end
 	}
 
 	private var keyOptions:FlxTypedGroup<FlxText>;
@@ -149,7 +156,7 @@ class OptionsSubstate extends MusicBeatSubState
 			if (arrayTemp[i] == null)
 				arrayTemp[i] = '';
 			// generate key options lol
-			var optionsText:FlxText = new FlxText(200, 70, 0, arrayTemp[i].replace("_"," "));
+			var optionsText:FlxText = new FlxText(#if mobile 360 #else 200 #end, 70, 0, arrayTemp[i].replace("_"," "));
 			optionsText.setFormat(Paths.font("sponge.otf"), 50, FlxColor.YELLOW, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 			optionsText.y += (65 * i);
 			optionsText.alpha = 0.4;
@@ -354,11 +361,21 @@ class OptionsSubstate extends MusicBeatSubState
 
 	private function subMenuControl()
 	{
+		var cancel:Bool = FlxG.keys.justPressed.ESCAPE;
+		var accept:Bool = FlxG.keys.justPressed.ENTER;
+		#if mobile
+		cancel = cancel || TouchInput.justPressed(TouchInput.BACK);
+		accept = accept || (submenu.visible && TouchInput.justPressed(TouchInput.ACCEPT));
+		#end
+		#if android
+		cancel = cancel || FlxG.android.justReleased.BACK;
+		#end
+
 		// I dont really like hardcoded shit so I'm probably gonna change this lmao
 		if (curSelection != keyOptions.length - 1)
 		{
 			// be able to close the submenu
-			if (FlxG.keys.justPressed.ESCAPE)
+			if (cancel)
 				closeSubmenu();
 			else if (FlxG.keys.justPressed.ANY)
 			{
@@ -400,12 +417,12 @@ class OptionsSubstate extends MusicBeatSubState
 		}
 		else
 		{
-			if (FlxG.keys.justPressed.ENTER)
+			if (accept)
 			{
 				Init.trueSettings['Offset'] = offsetTemp;
 				closeSubmenu();
 			}
-			else if (FlxG.keys.justPressed.ESCAPE)
+			else if (cancel)
 				closeSubmenu();
 
 			var move = 0;
@@ -413,6 +430,12 @@ class OptionsSubstate extends MusicBeatSubState
 				move = -1;
 			else if (FlxG.keys.pressed.RIGHT)
 				move = 1;
+			#if mobile
+			if (TouchInput.pressed(TouchInput.LEFT))
+				move = -1;
+			else if (TouchInput.pressed(TouchInput.RIGHT))
+				move = 1;
+			#end
 
 			offsetTemp += move * 0.1;
 

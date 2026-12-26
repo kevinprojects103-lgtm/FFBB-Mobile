@@ -25,7 +25,6 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 
 	var previewLayer:FlxGroup;
 	var previewPad:FlxVirtualPad;
-	var previewHitbox:FlxHitbox;
 
 	var leftArrow:FlxSprite;
 	var rightArrow:FlxSprite;
@@ -56,7 +55,7 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 		previewLayer = new FlxGroup();
 		add(previewLayer);
 
-		makeText(24, 60, FlxColor.YELLOW).text = 'Touch Controls';
+		makeText(24, 60, FlxColor.YELLOW).text = 'Android Controls';
 		modeText = makeText(134, 48, FlxColor.WHITE);
 		offsetText = makeText(264, 36, FlxColor.WHITE);
 		hintText = makeText(346, 28, FlxColor.WHITE);
@@ -64,11 +63,10 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 		leftArrow = makeArrow(360, 'left');
 		rightArrow = makeArrow(872, 'right');
 
-		minusButton = makeButton(392, 250, 80, '-');
-		plusButton = makeButton(808, 250, 80, '+');
+		minusButton = makeButton(280, 250, 80, '-');
+		plusButton = makeButton(920, 250, 80, '+');
 		resetButton = makeButton(470, 400, 340, 'RESET BUTTONS');
 		saveButton = makeButton(440, 500, 400, 'SAVE AND BACK');
-		add(new RecordButton(20, 20));
 
 		var savedOffset:Dynamic = Init.trueSettings.get('Offset');
 		offset = Std.isOfType(savedOffset, Float) ? savedOffset : 0;
@@ -210,13 +208,6 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 			previewPad = null;
 		}
 
-		if (previewHitbox != null)
-		{
-			previewLayer.remove(previewHitbox, true);
-			previewHitbox.destroy();
-			previewHitbox = null;
-		}
-
 		switch (mode)
 		{
 			case PAD_RIGHT:
@@ -228,15 +219,11 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 				MobileControls.loadCustom(previewPad);
 			case PAD_DUO:
 				previewPad = new FlxVirtualPad(BOTH_FULL, NONE);
-			case HITBOX:
-				previewHitbox = new FlxHitbox(0.2);
 			default:
 		}
 
 		if (previewPad != null)
 			previewLayer.add(previewPad);
-		if (previewHitbox != null)
-			previewLayer.add(previewHitbox);
 
 		modeText.text = MobileControls.modeNames[mode];
 		hintText.text = switch (mode)

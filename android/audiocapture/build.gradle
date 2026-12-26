@@ -1,4 +1,4 @@
-// Android library that records the game's own audio (Android 10+).
+// Only adds AndroidManifest settings to the app (see src/main/AndroidManifest.xml).
 // Lime copies this folder into the generated Gradle project as :deps:audiocapture.
 // Note: Lime treats files here as templates, so do not use two colons in a row.
 apply plugin: 'com.android.library'
@@ -11,9 +11,4 @@ android {
 		minSdkVersion Integer.parseInt(project.ANDROID_BUILD_MIN_SDK_VERSION)
 		targetSdkVersion Integer.parseInt(project.ANDROID_BUILD_TARGET_SDK_VERSION)
 	}
-}
-
-dependencies {
-	// org.haxe.extension.Extension (gives access to the game activity)
-	implementation project(':deps:extension-api')
 }

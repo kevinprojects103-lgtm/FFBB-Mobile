@@ -1,24 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ffbb.audiocapture">
 
-	<!-- required by Android to capture audio, the microphone itself is not used -->
-	<uses-permission android:name="android.permission.RECORD_AUDIO" />
-	<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-	<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-	<uses-feature android:name="android.hardware.microphone" android:required="false" />
-
-	<application>
-		<activity
-			android:name="com.ffbb.audiocapture.CaptureActivity"
-			android:theme="@android:style/Theme.Translucent.NoTitleBar"
-			android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|uiMode"
-			android:excludeFromRecents="true"
-			android:exported="false" />
-
-		<service
-			android:name="com.ffbb.audiocapture.CaptureService"
-			android:foregroundServiceType="mediaProjection"
-			android:exported="false" />
-	</application>
+	<!-- lets screen recorders record the game's sound (Android 10+) -->
+	<application android:allowAudioPlaybackCapture="true" />
 
 </manifest>

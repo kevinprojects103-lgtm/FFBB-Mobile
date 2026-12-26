@@ -60,6 +60,9 @@ class OptionsMenuState extends MusicBeatState
 					['Gameplay', callNewGroup],
 					['Accessibility', callNewGroup],
 					['Controls', openControlmenu],
+					#if mobile
+					['Android Controls', openAndroidControls],
+					#end
 					['Exit', exitMenu]
 				]
 			],
@@ -373,7 +376,7 @@ class OptionsMenuState extends MusicBeatState
 				}
 				// hardcoded main so it doesnt have scroll
 				if (groupName == 'main')
-					thisOption.y += (110 * i);
+					thisOption.y += (110 * i) #if mobile - 55 #end; // one more entry on phones
 				else if (groupName == 'Gameplay')
 					thisOption.y += (70 * i);
 				else if (groupName == 'Accessibility')
@@ -553,15 +556,27 @@ class OptionsMenuState extends MusicBeatState
 			lockedMovement = true;
 			FlxFlicker.flicker(activeSubgroup.members[curSelection], 0.5, 0.06 * 2, true, false, function(flick:FlxFlicker)
 			{
-				#if mobile
-				openSubState(new mobile.controls.MobileControlsSubState());
-				#else
 				openSubState(new OptionsSubstate());
-				#end
 				lockedMovement = false;
 			});
 		}
 	}
+
+	#if mobile
+	public function openAndroidControls()
+	{
+		if (controls.ACCEPT)
+		{
+			FlxG.sound.play(Paths.sound('confirmMenu'));
+			lockedMovement = true;
+			FlxFlicker.flicker(activeSubgroup.members[curSelection], 0.5, 0.06 * 2, true, false, function(flick:FlxFlicker)
+			{
+				openSubState(new mobile.controls.MobileControlsSubState());
+				lockedMovement = false;
+			});
+		}
+	}
+	#end
 
 	public function exitMenu()
 	{

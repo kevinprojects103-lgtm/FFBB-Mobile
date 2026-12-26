@@ -96,7 +96,7 @@
 		<!-- Pass -DANDROID_ARM64_ONLY to leave the 32-bit library out of the APK -->
 		<architecture exclude="armv7" if="ANDROID_ARM64_ONLY" />
 
-		<!-- Internal audio recording (Java module, has its own manifest and permissions) -->
+		<!-- Manifest only: allows screen recorders to capture the game sound -->
 		<dependency name="audiocapture" path="android/audiocapture" />
 
 		<!--

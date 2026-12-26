@@ -222,13 +222,6 @@ class PauseSubState extends MusicBeatSubState
 		FlxTween.tween(scrollControl, {y: 33}, 1.5, {ease: FlxEase.sineInOut, type: PINGPONG});
 		add(scrollControl);
 
-		#if android
-		// start or stop recording the game's audio
-		var recordButton = new mobile.controls.RecordButton(20, 20);
-		recordButton.cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
-		add(recordButton);
-		#end
-
 		transitionBG = new FlxSprite(-85).loadGraphic(Paths.image('menus/base/transition/bgClouds'));
 		transitionBG.setGraphicSize(Std.int(transitionBG.width * 2));
 		transitionBG.visible = false;
