@@ -8,9 +8,7 @@ import openfl.utils.ByteArray;
 #end
 class GraphicsShader extends Shader
 {
-	public var bitmap:ShaderInput<BitmapData>;
-
-	var glVertexHeader:String = "attribute float openfl_Alpha;
+	@:glVertexHeader("attribute float openfl_Alpha;
 		attribute vec4 openfl_ColorMultiplier;
 		attribute vec4 openfl_ColorOffset;
 		attribute vec4 openfl_Position;
@@ -23,9 +21,8 @@ class GraphicsShader extends Shader
 
 		uniform mat4 openfl_Matrix;
 		uniform bool openfl_HasColorTransform;
-		uniform vec2 openfl_TextureSize;";
-
-	var glVertexBody:String = "openfl_Alphav = openfl_Alpha;
+		uniform vec2 openfl_TextureSize;")
+	@:glVertexBody("openfl_Alphav = openfl_Alpha;
 		openfl_TextureCoordv = openfl_TextureCoord;
 
 		if (openfl_HasColorTransform) {
@@ -35,18 +32,23 @@ class GraphicsShader extends Shader
 
 		}
 
-		gl_Position = openfl_Matrix * openfl_Position;";
+		gl_Position = openfl_Matrix * openfl_Position;")
+	@:glVertexSource("#pragma header
 
-	var glFragmentHeader:String = "varying float openfl_Alphav;
+		void main(void) {
+
+			#pragma body
+
+		}")
+	@:glFragmentHeader("varying float openfl_Alphav;
 		varying vec4 openfl_ColorMultiplierv;
 		varying vec4 openfl_ColorOffsetv;
 		varying vec2 openfl_TextureCoordv;
 
 		uniform bool openfl_HasColorTransform;
 		uniform vec2 openfl_TextureSize;
-		uniform sampler2D bitmap;";
-
-	var glFragmentBody:String = "vec4 color = texture2D (bitmap, openfl_TextureCoordv);
+		uniform sampler2D bitmap;")
+	@:glFragmentBody("vec4 color = texture2D (bitmap, openfl_TextureCoordv);
 
 		if (color.a == 0.0) {
 
@@ -78,57 +80,28 @@ class GraphicsShader extends Shader
 
 			gl_FragColor = color * openfl_Alphav;
 
-		}";
+		}")
+	#if emscripten
+	@:glFragmentSource("#pragma header
 
-	public function new(glVertexSource:String = "", glFragmentSource:String = "", initNow:Bool = true)
+		void main(void) {
+
+			#pragma body
+
+			gl_FragColor = gl_FragColor.bgra;
+
+		}")
+	#else
+	@:glFragmentSource("#pragma header
+
+		void main(void) {
+
+			#pragma body
+
+		}")
+	#end
+	public function new(code:ByteArray = null)
 	{
-		super(null);
-
-		if (glVertexSource != "")
-			this.glVertexSource = glVertexSource;
-		else
-			this.glVertexSource = "#pragma header
-				void main(void) {
-					#pragma body
-				}";
-
-		if (glFragmentSource != "")
-			this.glFragmentSource = glFragmentSource;
-		else
-			this.glFragmentSource = "#pragma header
-				void main(void) {
-					#pragma body
-				}";
-
-		if (initNow)
-			__initGL();
-	}
-
-	override public function __initGL()
-	{		
-		processSource();
-
-		__isGenerated = true;
-		super.__initGL();
-
-		bitmap = data.bitmap;
-	}
-
-	function processSource()
-	{
-		if (glVertexSource != null || glFragmentSource != null)
-		{
-			if (glFragmentSource != null && glFragmentHeader != null && glFragmentBody != null)
-			{
-				glFragmentSource = StringTools.replace(glFragmentSource, "#pragma header", glFragmentHeader);
-				glFragmentSource = StringTools.replace(glFragmentSource, "#pragma body", glFragmentBody);
-			}
-
-			if (glVertexSource != null && glVertexHeader != null && glVertexBody != null)
-			{
-				glVertexSource = StringTools.replace(glVertexSource, "#pragma header", glVertexHeader);
-				glVertexSource = StringTools.replace(glVertexSource, "#pragma body", glVertexBody);
-			}
-		}
+		super(code);
 	}
 }

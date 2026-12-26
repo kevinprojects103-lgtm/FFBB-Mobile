@@ -68,6 +68,10 @@ class CreditState extends MusicBeatState
     {
         super.create();
 
+        #if mobile
+        addVirtualPad(NONE, B);
+        #end
+
         #if !html5
 		Discord.changePresence('Checking Each Employee', 'Credits Menu', " ", TitleState.titleImage);
 		#end
@@ -155,6 +159,12 @@ class CreditState extends MusicBeatState
 				selectFrame();
 			else if (!finishedTween && !onTween)
 				Main.switchState(this, new TitleState());
+
+		#if mobile
+		// a tap moves and clicks at once: forget the previously hovered frame
+		if (FlxG.mouse.justPressed)
+			mouseOverlap = false;
+		#end
 
 		grpFrames.forEach(function(spr:FlxSprite)
 		{

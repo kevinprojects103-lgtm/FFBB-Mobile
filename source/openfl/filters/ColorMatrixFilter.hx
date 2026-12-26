@@ -104,8 +104,8 @@ import lime.math.RGBA;
 		```
 
 		**Faster version**. Available only with SSE/AltiVec
-		accelerator-enabled processors, such as Intel<sup>�</sup>
-		Pentium<sup>�</sup> 3 and later and Apple<sup>�</sup> G4 and later.
+		accelerator-enabled processors, such as Intel<sup>®</sup>
+		Pentium<sup>®</sup> 3 and later and Apple<sup>®</sup> G4 and later.
 		The accelerator is used when the multiplier terms are in the range
 		-15.99 to 15.99 and the adder terms a[4], a[9], a[14], and a[19] are
 		in the range -8000 to 8000.
@@ -172,7 +172,7 @@ import lime.math.RGBA;
 		var sourcePremultiplied = sourceImage.buffer.premultiplied;
 		var destPremultiplied = image.buffer.premultiplied;
 
-		var sourcePixel:RGBA, destPixel:RGBA = 0;
+		var sourcePixel:RGBA = 0, destPixel:RGBA = 0;
 		var sourceOffset:Int, destOffset:Int;
 
 		for (row in Std.int(sourceRect.y)...Std.int(sourceRect.height))
@@ -276,16 +276,16 @@ private class ColorMatrixShader extends BitmapFilterShader
 		super();
 
 		#if !macro
-		data.uMultipliers.value = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-		data.uOffsets.value = [0, 0, 0, 0];
+		uMultipliers.value = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+		uOffsets.value = [0, 0, 0, 0];
 		#end
 	}
 
 	public function init(matrix:Array<Float>):Void
 	{
 		#if !macro
-		var multipliers = data.uMultipliers.value;
-		var offsets = data.uOffsets.value;
+		var multipliers = uMultipliers.value;
+		var offsets = uOffsets.value;
 
 		multipliers[0] = matrix[0];
 		multipliers[1] = matrix[1];

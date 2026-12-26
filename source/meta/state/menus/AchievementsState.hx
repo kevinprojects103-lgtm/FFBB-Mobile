@@ -52,6 +52,10 @@ class AchievementsState extends MusicBeatState
     {
         super.create();
 
+        #if mobile
+        addVirtualPad(UP_DOWN, B);
+        #end
+
 		#if !html5
 		Discord.changePresence('Scrolling In The Achievements', 'Achievement Screen', " ", TitleState.titleImage);
 		#end

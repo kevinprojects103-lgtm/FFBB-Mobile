@@ -35,12 +35,14 @@ import meta.data.Song.SwagSong;
 import meta.state.charting.*;
 import meta.state.menus.*;
 import meta.subState.*;
+#if mobile
+import mobile.controls.MobileControls;
+#end
 import openfl.display.GraphicsShader;
 import openfl.events.KeyboardEvent;
 import openfl.filters.ShaderFilter;
 import openfl.media.Sound;
 import openfl.utils.Assets;
-import sys.io.File;
 
 using StringTools;
 
@@ -124,6 +126,11 @@ class PlayState extends MusicBeatState
 	var inCutscene:Bool = false;
 
 	var canPause:Bool = true;
+
+	#if mobile
+	var touchControls:MobileControls;
+	var controlsHUD:FlxCamera;
+	#end
 
 	var previousFrameTime:Int = 0;
 	var lastReportedPlayheadPosition:Int = 0;
@@ -439,6 +446,13 @@ class PlayState extends MusicBeatState
 		}
 		add(strumLines);
 
+		#if mobile
+		// touch controls: above the HUD, below the pause menu
+		controlsHUD = new FlxCamera();
+		controlsHUD.bgColor.alpha = 0;
+		FlxG.cameras.add(controlsHUD, false);
+		#end
+
 		FlxG.cameras.add(pauseHUD);
 
 		if (curSong.toLowerCase() == 'pimpin')
@@ -508,6 +522,12 @@ class PlayState extends MusicBeatState
 
 		FlxG.stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyPress);
 		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, onKeyRelease);
+
+		#if mobile
+		touchControls = new MobileControls();
+		touchControls.cameras = [controlsHUD];
+		add(touchControls);
+		#end
 		
 		Paths.clearUnusedMemory();
 
@@ -546,9 +566,14 @@ class PlayState extends MusicBeatState
 		var key:Int = getKeyFromEvent(eventKey);
 
 		if ((key >= 0)
-			&& !boyfriendStrums.autoplay
 			&& (FlxG.keys.checkStatus(eventKey, JUST_PRESSED))
-			&& (FlxG.keys.enabled && !paused && (FlxG.state.active || FlxG.state.persistentUpdate)))
+			&& FlxG.keys.enabled)
+			pressLane(key);
+	}
+
+	/** the note key or touch button of lane `key` went down */
+	function pressLane(key:Int):Void {
+		if (!boyfriendStrums.autoplay && !paused && (FlxG.state.active || FlxG.state.persistentUpdate))
 		{
 			if (generatedMusic)
 			{
@@ -605,9 +630,14 @@ class PlayState extends MusicBeatState
 		var eventKey:FlxKey = event.keyCode;
 		var key:Int = getKeyFromEvent(eventKey);
 
-		if (FlxG.keys.enabled && !paused && (FlxG.state.active || FlxG.state.persistentUpdate)) {
+		if (FlxG.keys.enabled && key >= 0)
+			releaseLane(key);
+	}
+
+	function releaseLane(key:Int):Void {
+		if (!paused && (FlxG.state.active || FlxG.state.persistentUpdate)) {
 			// receptor reset
-			if (key >= 0 && boyfriendStrums.receptors.members[key] != null)
+			if (boyfriendStrums.receptors.members[key] != null)
 				boyfriendStrums.receptors.members[key].playAnim('static');
 		}
 	}
@@ -645,6 +675,20 @@ class PlayState extends MusicBeatState
 		fixVocals();
 
 		super.update(elapsed);
+
+		#if mobile
+		// the touch controls were updated by super.update
+		if (touchControls != null && !paused)
+		{
+			for (lane in 0...4)
+			{
+				if (touchControls.touchJustPressed(lane))
+					pressLane(lane);
+				if (touchControls.touchJustReleased(lane))
+					releaseLane(lane);
+			}
+		}
+		#end
 
 		if (dadOpponent.animation.curAnim.curFrame == 69)
 			stageBuild.sandyTail.playAnim('loopRight', true);
@@ -694,19 +738,16 @@ class PlayState extends MusicBeatState
 
 		if (!inCutscene) {
 			// pause the game if the game is allowed to pause and enter is pressed
-			if (FlxG.keys.justPressed.ENTER && startedCountdown && canPause)
-			{
-				// update drawing stuffs
-				persistentUpdate = false;
-				persistentDraw = true;
-				paused = true;
-				songMusic.pause();
-				vocals.pause();
+			var pausePressed:Bool = FlxG.keys.justPressed.ENTER;
+			#if mobile
+			pausePressed = pausePressed || (touchControls != null && touchControls.pauseButton.tapped);
+			#end
+			#if android
+			pausePressed = pausePressed || FlxG.android.justReleased.BACK;
+			#end
 
-				// open pause substate
-				openSubState(new PauseSubState(boyfriend.getScreenPosition().x, boyfriend.getScreenPosition().y));
-				updateRPC(true);
-			}
+			if (pausePressed && startedCountdown && canPause)
+				pauseGame();
 
 			///*
 			if (startingSong)
@@ -1353,8 +1394,27 @@ class PlayState extends MusicBeatState
 		super.onFocus();
 	}
 
+	function pauseGame():Void
+	{
+		// update drawing stuffs
+		persistentUpdate = false;
+		persistentDraw = true;
+		paused = true;
+		songMusic.pause();
+		vocals.pause();
+
+		// open pause substate
+		openSubState(new PauseSubState(boyfriend.getScreenPosition().x, boyfriend.getScreenPosition().y));
+		updateRPC(true);
+	}
+
 	override public function onFocusLost():Void
 	{
+		#if mobile
+		// leaving the app in the middle of a song opens the pause menu
+		if (!paused && !inCutscene && startedCountdown && canPause && subState == null)
+			pauseGame();
+		#end
 		updateRPC(true);
 		super.onFocusLost();
 	}

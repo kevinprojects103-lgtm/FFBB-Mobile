@@ -331,6 +331,12 @@ class TitleState extends MusicBeatState
 		enterText.scale.x = FlxMath.lerp(1, enterText.scale.x, 0.95);
 		enterText.scale.y = FlxMath.lerp(1, enterText.scale.y, 0.95);
 
+		#if mobile
+		// the buttons only show up once the main menu is on screen
+		if (isMainMenu && virtualPad == null)
+			addVirtualPad(LEFT_FULL, A);
+		#end
+
 		if (!selectedSomethin && isMainMenu)
 		{
 			menuItems.forEach(function(spr:FlxSprite)
@@ -441,7 +447,7 @@ class TitleState extends MusicBeatState
 			});
 		}
 
-		if (FlxG.keys.justPressed.ESCAPE && !warningSkip && !isMainMenu && !fading)
+		if ((FlxG.keys.justPressed.ESCAPE #if android || FlxG.android.justReleased.BACK #end) && !warningSkip && !isMainMenu && !fading)
 		{
 			fading = true;
 			FlxG.sound.play(Paths.sound('cancelMenu'));

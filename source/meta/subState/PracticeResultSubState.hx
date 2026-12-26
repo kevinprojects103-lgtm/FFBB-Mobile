@@ -111,6 +111,10 @@ class PracticeResultSubState extends MusicBeatSubState
 
 		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
 
+		#if mobile
+		addVirtualPad(UP_DOWN, A);
+		#end
+
         FlxG.sound.playMusic(Paths.music('breakfast'), 0);
 		FlxG.sound.music.fadeIn(2, 0, 0.7);
 

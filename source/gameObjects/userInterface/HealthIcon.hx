@@ -3,7 +3,11 @@ package gameObjects.userInterface;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.graphics.FlxGraphic;
+#if mobile
+import mobile.AssetFS as FileSystem;
+#else
 import sys.FileSystem;
+#end
 
 using StringTools;
 
@@ -30,8 +34,10 @@ class HealthIcon extends FlxSprite
 		while (!FileSystem.exists(Paths.getPath('images/icons/icon-' + iconPath + '.png', IMAGE))) {
 			if (iconPath != trimmedCharacter)
 				iconPath = trimmedCharacter;
-			else
+			else if (iconPath != 'sandy')
 				iconPath = 'sandy';
+			else
+				break; // no fallback icon either: don't freeze the game
 		}
 
 		antialiasing = true;

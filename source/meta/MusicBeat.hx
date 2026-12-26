@@ -9,6 +9,10 @@ import meta.*;
 import meta.data.*;
 import meta.data.Conductor.BPMChangeEvent;
 import meta.data.dependency.FNFUIState;
+#if mobile
+import mobile.controls.FlxVirtualPad;
+import mobile.controls.MenuPad;
+#end
 
 /* 
 	Music beat state happens to be the first thing on my list of things to add, it just so happens to be the backbone of
@@ -19,6 +23,18 @@ import meta.data.dependency.FNFUIState;
  */
 class MusicBeatState extends FNFUIState
 {
+	#if mobile
+	/** touch buttons of this screen, see `addVirtualPad` */
+	public var virtualPad:MenuPad;
+
+	/** call after `super.create()` / at the end of the constructor */
+	public function addVirtualPad(dpad:FlxDPadMode, action:FlxActionMode):Void
+	{
+		virtualPad = new MenuPad(dpad, action);
+		add(virtualPad);
+	}
+	#end
+
 	// original variables extended from original game source
 	private var lastBeat:Float = 0;
 	private var lastStep:Float = 0;
@@ -135,6 +151,18 @@ class MusicBeatState extends FNFUIState
 
 class MusicBeatSubState extends FlxSubState
 {
+	#if mobile
+	/** touch buttons of this screen, see `addVirtualPad` */
+	public var virtualPad:MenuPad;
+
+	/** call after `super.create()` / at the end of the constructor */
+	public function addVirtualPad(dpad:FlxDPadMode, action:FlxActionMode):Void
+	{
+		virtualPad = new MenuPad(dpad, action);
+		add(virtualPad);
+	}
+	#end
+
 	public function new()
 	{
 		super();

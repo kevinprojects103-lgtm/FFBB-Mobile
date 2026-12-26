@@ -24,7 +24,9 @@ import openfl.events.Event;
 import openfl.events.UncaughtErrorEvent;
 import sys.FileSystem;
 import sys.io.File;
+#if desktop
 import sys.io.Process;
+#end
 
 // Here we actually import the states and metadata, and just the metadata.
 // It's nice to have modularity so that we don't have ALL elements loaded at the same time.
@@ -119,8 +121,14 @@ class Main extends Sprite
 
 		Lib.current.loaderInfo.uncaughtErrorEvents.addEventListener(UncaughtErrorEvent.UNCAUGHT_ERROR, onCrash);
 
-		#if html5
+		#if (html5 || mobile)
 		framerate = 60;
+		#end
+
+		#if mobile
+		// The menus and stages are laid out for 1280x720. Keep that size and let Flixel
+		// scale it to the phone screen (with side bars on wider screens).
+		zoom = 1;
 		#end
 
 		// simply said, a state is like the 'surface' area of the window where everything is drawn.
@@ -147,6 +155,14 @@ class Main extends Sprite
 		var gameCreate:FlxGame;
 		gameCreate = new FlxGame(gameWidth, gameHeight, mainClassState, zoom, framerate, framerate, skipSplash);
 		addChild(gameCreate); // and create it afterwards
+
+		#if android
+		// the game handles the back button itself instead of minimising the app
+		FlxG.android.preventDefaultKeys = [flixel.input.android.FlxAndroidKey.BACK];
+		#end
+		#if mobile
+		lime.system.System.allowScreenTimeout = false;
+		#end
 
 		// default game FPS settings, I'll probably comment over them later.
 		// addChild(new FPS(10, 3, 0xFFFFFF));
@@ -219,7 +235,12 @@ class Main extends Sprite
 		dateNow = StringTools.replace(dateNow, " ", "_");
 		dateNow = StringTools.replace(dateNow, ":", "'");
 
-		path = "./crash/" + "FE_" + dateNow + ".txt";
+		#if mobile
+		var crashDir:String = lime.system.System.applicationStorageDirectory + "crash/";
+		#else
+		var crashDir:String = "./crash/";
+		#end
+		path = crashDir + "FE_" + dateNow + ".txt";
 
 		for (stackItem in callStack)
 		{
@@ -234,13 +255,23 @@ class Main extends Sprite
 
 		errMsg += "\nUncaught Error: " + e.error + "\nPlease report this error to the GitHub page: https://github.com/Yoshubs/Forever-Engine";
 
-		if (!FileSystem.exists("./crash/"))
-			FileSystem.createDirectory("./crash/");
-
-		File.saveContent(path, errMsg + "\n");
-
 		Sys.println(errMsg);
-		Sys.println("Crash dump saved in " + Path.normalize(path));
+
+		try
+		{
+			if (!FileSystem.exists(crashDir))
+				FileSystem.createDirectory(crashDir);
+			File.saveContent(path, errMsg + "\n");
+			Sys.println("Crash dump saved in " + Path.normalize(path));
+		}
+		catch (error:Dynamic)
+		{
+			Sys.println("Could not save the crash dump: " + error);
+		}
+
+		#if mobile
+		Application.current.window.alert(errMsg, "Error!");
+		#else
 
 		var crashDialoguePath:String = "FE-CrashDialog";
 
@@ -262,6 +293,7 @@ class Main extends Sprite
 			Sys.println("No crash dialog found! Making a simple alert instead...");
 			Application.current.window.alert(errMsg, "Error!");
 		}
+		#end
 
 		Sys.exit(1);
 	}

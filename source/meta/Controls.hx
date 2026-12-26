@@ -1,5 +1,9 @@
 package meta;
 
+#if mobile
+import mobile.controls.TouchInput;
+#end
+
 import flixel.FlxG;
 import flixel.FlxG;
 import flixel.input.FlxInput;
@@ -199,72 +203,72 @@ class Controls extends FlxActionSet
 	public var UP(get, never):Bool;
 
 	inline function get_UP()
-		return _up.check();
+		return _up.check() #if mobile || TouchInput.pressed(TouchInput.UP) #end;
 
 	public var LEFT(get, never):Bool;
 
 	inline function get_LEFT()
-		return _left.check();
+		return _left.check() #if mobile || TouchInput.pressed(TouchInput.LEFT) #end;
 
 	public var RIGHT(get, never):Bool;
 
 	inline function get_RIGHT()
-		return _right.check();
+		return _right.check() #if mobile || TouchInput.pressed(TouchInput.RIGHT) #end;
 
 	public var DOWN(get, never):Bool;
 
 	inline function get_DOWN()
-		return _down.check();
+		return _down.check() #if mobile || TouchInput.pressed(TouchInput.DOWN) #end;
 
 	public var UP_P(get, never):Bool;
 
 	inline function get_UP_P()
-		return _upP.check();
+		return _upP.check() #if mobile || TouchInput.justPressed(TouchInput.UP) #end;
 
 	public var LEFT_P(get, never):Bool;
 
 	inline function get_LEFT_P()
-		return _leftP.check();
+		return _leftP.check() #if mobile || TouchInput.justPressed(TouchInput.LEFT) #end;
 
 	public var RIGHT_P(get, never):Bool;
 
 	inline function get_RIGHT_P()
-		return _rightP.check();
+		return _rightP.check() #if mobile || TouchInput.justPressed(TouchInput.RIGHT) #end;
 
 	public var DOWN_P(get, never):Bool;
 
 	inline function get_DOWN_P()
-		return _downP.check();
+		return _downP.check() #if mobile || TouchInput.justPressed(TouchInput.DOWN) #end;
 
 	public var UP_R(get, never):Bool;
 
 	inline function get_UP_R()
-		return _upR.check();
+		return _upR.check() #if mobile || TouchInput.justReleased(TouchInput.UP) #end;
 
 	public var LEFT_R(get, never):Bool;
 
 	inline function get_LEFT_R()
-		return _leftR.check();
+		return _leftR.check() #if mobile || TouchInput.justReleased(TouchInput.LEFT) #end;
 
 	public var RIGHT_R(get, never):Bool;
 
 	inline function get_RIGHT_R()
-		return _rightR.check();
+		return _rightR.check() #if mobile || TouchInput.justReleased(TouchInput.RIGHT) #end;
 
 	public var DOWN_R(get, never):Bool;
 
 	inline function get_DOWN_R()
-		return _downR.check();
+		return _downR.check() #if mobile || TouchInput.justReleased(TouchInput.DOWN) #end;
 
 	public var ACCEPT(get, never):Bool;
 
 	inline function get_ACCEPT()
-		return _accept.check();
+		return _accept.check() #if mobile || TouchInput.justPressed(TouchInput.ACCEPT) #end;
 
 	public var BACK(get, never):Bool;
 
 	inline function get_BACK()
-		return _back.check();
+		return _back.check() #if mobile || TouchInput.justPressed(TouchInput.BACK) #end;
 
 	public var PAUSE(get, never):Bool;
 
@@ -319,6 +323,11 @@ class Controls extends FlxActionSet
 			byName[action.name] = action;
 
 		setKeyboardScheme(scheme, false);
+
+		#if android
+		// the Android back button / back gesture
+		_back.addAndroidKey(flixel.input.android.FlxAndroidKey.BACK, JUST_RELEASED);
+		#end
 	}
 
 	override function update()

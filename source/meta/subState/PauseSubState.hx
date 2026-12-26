@@ -222,6 +222,13 @@ class PauseSubState extends MusicBeatSubState
 		FlxTween.tween(scrollControl, {y: 33}, 1.5, {ease: FlxEase.sineInOut, type: PINGPONG});
 		add(scrollControl);
 
+		#if android
+		// start or stop recording the game's audio
+		var recordButton = new mobile.controls.RecordButton(20, 20);
+		recordButton.cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+		add(recordButton);
+		#end
+
 		transitionBG = new FlxSprite(-85).loadGraphic(Paths.image('menus/base/transition/bgClouds'));
 		transitionBG.setGraphicSize(Std.int(transitionBG.width * 2));
 		transitionBG.visible = false;
@@ -251,6 +258,10 @@ class PauseSubState extends MusicBeatSubState
 		add(loading);
 
 		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+
+		#if mobile
+		addVirtualPad(UP_DOWN, A_B);
+		#end
 	}
 
 	override function update(elapsed:Float)
@@ -347,6 +358,15 @@ class PauseSubState extends MusicBeatSubState
 				}
 			}
 
+			#if mobile
+			// B button or Android back: resume
+			if (controls.BACK && !scrollSpeedSelect && !onTween && !selectedSomething)
+			{
+				selectedSomething = true;
+				fadeOut();
+			}
+			#end
+
 			if (controls.BACK && scrollSpeedSelect && !onTween && !selectedSomething)
 			{
 				FlxG.sound.play(Paths.sound('cancelMenu'));
@@ -410,6 +430,10 @@ class PauseSubState extends MusicBeatSubState
 
 	function transition(isMainMenu:Bool, quickReset:Bool)
 	{
+		#if mobile
+		if (virtualPad != null)
+			virtualPad.visible = false;
+		#end
 		transitionBG.visible = true;
 		FlxG.sound.play(Paths.sound('transition'), 0.4);
 		bubbleEffect.forEach(function(spr:FlxSprite)

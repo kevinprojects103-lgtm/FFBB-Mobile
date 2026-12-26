@@ -1,14 +1,14 @@
 package openfl.display;
 
 #if !flash
-import openfl.display._internal.ShaderBuffer;
-import openfl.display3D.Context3D;
-import openfl.display3D.Program3D;
 import openfl.display3D._internal.GLProgram;
 import openfl.display3D._internal.GLShader;
-import openfl.utils.ByteArray;
+import openfl.display._internal.ShaderBuffer;
 import openfl.utils._internal.Float32Array;
 import openfl.utils._internal.Log;
+import openfl.display3D.Context3D;
+import openfl.display3D.Program3D;
+import openfl.utils.ByteArray;
 
 /**
 	// TODO: Document GLSL Shaders
@@ -322,13 +322,18 @@ class Shader
 		var shader = gl.createShader(type);
 		gl.shaderSource(shader, source);
 		gl.compileShader(shader);
+		var shaderInfoLog = gl.getShaderInfoLog(shader);
+		var hasInfoLog = shaderInfoLog != null && StringTools.trim(shaderInfoLog) != "";
+		var compileStatus = gl.getShaderParameter(shader, gl.COMPILE_STATUS);
 
-		if (gl.getShaderParameter(shader, gl.COMPILE_STATUS) == 0)
+		if (hasInfoLog || compileStatus == 0)
 		{
-			var message = (type == gl.VERTEX_SHADER) ? "Error compiling vertex shader" : "Error compiling fragment shader";
-			message += "\n" + gl.getShaderInfoLog(shader);
+			var message = (compileStatus == 0) ? "Error" : "Info";
+			message += (type == gl.VERTEX_SHADER) ? " compiling vertex shader" : " compiling fragment shader";
+			message += "\n" + shaderInfoLog;
 			message += "\n" + source;
-			Log.error(message);
+			if (compileStatus == 0) Log.error(message);
+			else if (hasInfoLog) Log.debug(message);
 		}
 
 		return shader;
@@ -385,6 +390,7 @@ class Shader
 		{
 			input.__disableGL(__context, textureCount);
 			textureCount++;
+			if (textureCount == gl.MAX_TEXTURE_IMAGE_UNITS) break;
 		}
 
 		for (parameter in __paramBool)
@@ -476,16 +482,17 @@ class Shader
 		{
 			var gl = __context.gl;
 
-			var prefix = "#ifdef GL_ES
-				"
-				+ (precisionHint == FULL ? "#ifdef GL_FRAGMENT_PRECISION_HIGH
-				precision highp float;
-				#else
-				precision mediump float;
-				#endif" : "precision lowp float;")
-				+ "
-				#endif
-				";
+			#if (js && html5)
+			var prefix = (precisionHint == FULL ? "precision mediump float;\n" : "precision lowp float;\n");
+			#else
+			var prefix = "#ifdef GL_ES\n"
+				+ (precisionHint == FULL ? "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+					+ "precision highp float;\n"
+					+ "#else\n"
+					+ "precision mediump float;\n"
+					+ "#endif\n" : "precision lowp float;\n")
+				+ "#endif\n\n";
+			#end
 
 			var vertex = prefix + glVertexSource;
 			var fragment = prefix + glFragmentSource;
@@ -604,7 +611,7 @@ class Shader
 				}
 
 				Reflect.setField(__data, name, input);
-				//if (__isGenerated) Reflect.setField(this, name, input);
+				if (__isGenerated) Reflect.setField(this, name, input);
 			}
 			else if (!Reflect.hasField(__data, name) || Reflect.field(__data, name) == null)
 			{
@@ -670,7 +677,7 @@ class Shader
 						}
 
 						Reflect.setField(__data, name, parameter);
-						//if (__isGenerated) Reflect.setField(this, name, parameter);
+						if (__isGenerated) Reflect.setField(this, name, parameter);
 
 					case INT, INT2, INT3, INT4:
 						var parameter = new ShaderParameter<Int>();
@@ -682,7 +689,7 @@ class Shader
 						parameter.__length = length;
 						__paramInt.push(parameter);
 						Reflect.setField(__data, name, parameter);
-						//if (__isGenerated) Reflect.setField(this, name, parameter);
+						if (__isGenerated) Reflect.setField(this, name, parameter);
 
 					default:
 						var parameter = new ShaderParameter<Float>();
@@ -713,7 +720,7 @@ class Shader
 						}
 
 						Reflect.setField(__data, name, parameter);
-						//if (__isGenerated) Reflect.setField(this, name, parameter);
+						if (__isGenerated) Reflect.setField(this, name, parameter);
 				}
 			}
 

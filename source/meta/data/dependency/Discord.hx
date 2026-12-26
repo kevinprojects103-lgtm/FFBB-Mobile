@@ -1,6 +1,6 @@
 package meta.data.dependency;
 
-#if !html5
+#if DISCORD_RPC
 import discord_rpc.DiscordRpc;
 #end
 import lime.app.Application;
@@ -15,6 +15,7 @@ class Discord
 	// set up the rich presence initially
 	public static function initializeRPC()
 	{
+		#if DISCORD_RPC
 		DiscordRpc.start({
 			clientID: "962858524826800158",
 			onReady: onReady,
@@ -24,8 +25,10 @@ class Discord
 
 		// THANK YOU GEDE
 		Application.current.window.onClose.add(shutdownRPC);
+		#end
 	}
 
+	#if DISCORD_RPC
 	// from the base game
 	static function onReady()
 	{
@@ -46,6 +49,7 @@ class Discord
 	{
 		trace('Disconnected! $_code : $_message');
 	}
+	#end
 
 	//
 
@@ -59,6 +63,7 @@ class Discord
 		if (endTimestamp > 0)
 			endTimestamp = startTimestamp + endTimestamp;
 
+		#if DISCORD_RPC
 		DiscordRpc.presence({
 			details: details,
 			state: state,
@@ -69,6 +74,7 @@ class Discord
 			startTimestamp: Std.int(startTimestamp / 1000),
 			endTimestamp: Std.int(endTimestamp / 1000)
 		});
+		#end
 
 		// trace('Discord RPC Updated. Arguments: $details, $state, $smallImageKey, $hasStartTimestamp, $endTimestamp');
 	}
@@ -76,7 +82,9 @@ class Discord
 	public static function shutdownRPC()
 	{
 		// borrowed from izzy engine -- somewhat, at least
+		#if DISCORD_RPC
 		DiscordRpc.shutdown();
+		#end
 	}
 	#end
 }

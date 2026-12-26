@@ -14,8 +14,13 @@ import openfl.media.Sound;
 import openfl.system.System;
 import openfl.utils.AssetType;
 import openfl.utils.Assets as OpenFlAssets;
+#if mobile
+import mobile.AssetFS as FileSystem;
+import mobile.AssetFS as File;
+#else
 import sys.FileSystem;
 import sys.io.File;
+#end
 
 class Paths
 {
@@ -121,7 +126,11 @@ class Paths
 		{
 			if (!currentTrackedAssets.exists(key))
 			{
-				var bitmap = BitmapData.fromFile(path);
+				#if mobile
+				var bitmap:BitmapData = OpenFlAssets.getBitmapData(path, false);
+				#else
+				var bitmap:BitmapData = BitmapData.fromFile(path);
+				#end
 				var newGraphic:FlxGraphic;
 				if (textureCompression)
 				{
@@ -154,7 +163,11 @@ class Paths
 		gottenPath = gottenPath.substring(gottenPath.indexOf(':') + 1, gottenPath.length);
 		// trace(gottenPath);
 		if (!currentTrackedSounds.exists(gottenPath))
+			#if mobile
+			currentTrackedSounds.set(gottenPath, OpenFlAssets.getSound(mobile.AssetFS.resolve(gottenPath), false));
+			#else
 			currentTrackedSounds.set(gottenPath, Sound.fromFile('./' + gottenPath));
+			#end
 		localTrackedAssets.push(key);
 		return currentTrackedSounds.get(gottenPath);
 	}
@@ -221,6 +234,10 @@ class Paths
 		var returnPath:String = 'assets/$file';
 		if (!FileSystem.exists(returnPath))
 			returnPath = CoolUtil.swapSpaceDash(returnPath);
+		#if mobile
+		// asset ids are case sensitive inside the APK
+		returnPath = mobile.AssetFS.resolve(returnPath);
+		#end
 		return returnPath;
 	}
 

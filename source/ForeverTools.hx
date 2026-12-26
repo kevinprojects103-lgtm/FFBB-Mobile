@@ -5,7 +5,11 @@ import flixel.system.FlxSound;
 import meta.data.*;
 import meta.state.PlayState;
 import openfl.utils.Assets;
+#if mobile
+import mobile.AssetFS as FileSystem;
+#else
 import sys.FileSystem;
+#end
 
 /**
 	This class is used as an extension to many other forever engine stuffs, please don't delete it as it is not only exclusively used in forever engine

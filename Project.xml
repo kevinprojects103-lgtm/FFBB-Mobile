@@ -43,9 +43,13 @@
 	-->
 
 	<source path="source" />
-	<assets path="assets" />
-	<assets path="assets/songs"/>
-	<assets path="assets/music" preload="true"/>
+	<assets path="assets" unless="android" />
+	<assets path="assets/songs" unless="android" />
+	<assets path="assets/music" preload="true" unless="android" />
+	<!-- Android: same folders, leaving out files the game never loads (it only plays .ogg) -->
+	<assets path="assets" exclude="*.mp3|*.exe|*.psd|*.fla" if="android" />
+	<assets path="assets/songs" exclude="*.mp3|*.exe|*.psd|*.fla" if="android" />
+	<assets path="assets/music" preload="true" exclude="*.mp3|*.exe|*.psd|*.fla" if="android" />
 	<assets path="FE-CrashDialog.exe" type="template" if="windows release" />
 
 	<!--<assets path="mods" />-->
@@ -58,7 +62,7 @@
 	<haxelib name="flixel-addons" />
 	<haxelib name="flixel-ui" />
 	<haxelib name="discord_rpc" if="DISCORD_RPC"/>
-	<haxelib name="polymod"/>
+	<haxelib name="polymod" unless="android" />
 
 	<!-- ______________________________ Haxedefines _____________________________ -->
 
@@ -80,6 +84,32 @@
 	<!-- Always enable Null Object Reference check for crash dialog -->
 	<haxedef name="HXCPP_CHECK_POINTER" if="release" />
 	<haxedef name="HXCPP_STACK_LINE" if="release" />
+
+	<!-- _________________________________ Android ______________________________ -->
+
+	<section if="android">
+		<!-- SDK levels. build-tools is pinned because newer ones break Lime's Gradle plugin -->
+		<config:android target-sdk-version="29" />
+		<config:android minimum-sdk-version="21" />
+		<config:android build-tools-version="29.0.3" />
+
+		<!-- Pass -DANDROID_ARM64_ONLY to leave the 32-bit library out of the APK -->
+		<architecture exclude="armv7" if="ANDROID_ARM64_ONLY" />
+
+		<!-- Internal audio recording (Java module, has its own manifest and permissions) -->
+		<dependency name="audiocapture" path="android/audiocapture" />
+
+		<!--
+			APK signing. The key below is a PUBLIC test key shipped with the repository, so that
+			new builds can be installed over old ones without losing the save data.
+			To use your own key, set these four environment variables before building.
+		-->
+		<set name="ANDROID_KEYSTORE" value="android/signing/ffbb-test.keystore" unless="ANDROID_KEYSTORE" />
+		<set name="ANDROID_KEYSTORE_PASSWORD" value="ffbbteste" unless="ANDROID_KEYSTORE_PASSWORD" />
+		<set name="ANDROID_KEY_ALIAS" value="ffbb" unless="ANDROID_KEY_ALIAS" />
+		<set name="ANDROID_KEY_PASSWORD" value="ffbbteste" unless="ANDROID_KEY_PASSWORD" />
+		<certificate path="${ANDROID_KEYSTORE}" password="${ANDROID_KEYSTORE_PASSWORD}" alias="${ANDROID_KEY_ALIAS}" alias-password="${ANDROID_KEY_PASSWORD}" />
+	</section>
 
 	<!-- _________________________________ Custom _______________________________ -->
 

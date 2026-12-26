@@ -5,7 +5,9 @@ import meta.state.PlayState;
 
 using StringTools;
 
-#if !html5
+#if mobile
+import mobile.AssetFS as FileSystem;
+#elseif !html5
 import sys.FileSystem;
 #end
 

@@ -266,6 +266,11 @@ class Init extends FlxState
 			|| trueSettings.get("Framerate Cap") > 120)
 			trueSettings.set("Framerate Cap", 120);
 
+		#if mobile
+		// 60 FPS keeps phones cool and matches most screens
+		trueSettings.set("Framerate Cap", 60);
+		#end
+
 		if (!Std.isOfType(trueSettings.get("Stage Opacity"), Int)
 			|| trueSettings.get("Stage Opacity") < 0
 			|| trueSettings.get("Stage Opacity") > 100)

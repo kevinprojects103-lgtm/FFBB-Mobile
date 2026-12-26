@@ -25,7 +25,11 @@ import meta.data.Song.SwagSong;
 import meta.data.dependency.Discord;
 import meta.subState.*;
 import openfl.media.Sound;
+#if mobile
+import mobile.AssetFS as FileSystem;
+#else
 import sys.FileSystem;
+#end
 import sys.thread.Mutex;
 import sys.thread.Thread;
 
@@ -85,6 +89,10 @@ class FreeplayState extends MusicBeatState
 	override function create()
 	{
 		super.create();
+
+		#if mobile
+		addVirtualPad(LEFT_FULL, A_B);
+		#end
 
 		mutex = new Mutex();
 

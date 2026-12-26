@@ -4,7 +4,11 @@ import haxe.Json;
 import haxe.format.JsonParser;
 import lime.utils.Assets;
 import meta.data.Section.SwagSection;
+#if mobile
+import mobile.AssetFS as File;
+#else
 import sys.io.File;
+#end
 
 using StringTools;
 
