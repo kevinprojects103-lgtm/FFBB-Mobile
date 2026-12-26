@@ -17,7 +17,7 @@ enum abstract ControlMode(Int) from Int to Int
 
 /**
  * The gameplay touch controls (port of `AndroidControls`): the layout chosen by
- * the player plus the pause button.
+ * the player. Pausing is done with the phone's back button.
  */
 class MobileControls extends FlxSpriteGroup implements ITouchSource
 {
@@ -25,14 +25,12 @@ class MobileControls extends FlxSpriteGroup implements ITouchSource
 
 	public var virtualPad(default, null):FlxVirtualPad;
 	public var hitbox(default, null):FlxHitbox;
-	public var pauseButton(default, null):PauseButton;
 
 	public function new()
 	{
 		super();
 
 		scrollFactor.set();
-		pauseButton = new PauseButton();
 
 		switch (getMode())
 		{
@@ -47,7 +45,6 @@ class MobileControls extends FlxSpriteGroup implements ITouchSource
 				virtualPad = new FlxVirtualPad(BOTH_FULL, NONE);
 			case HITBOX:
 				hitbox = new FlxHitbox();
-				hitbox.ignoreAreas.push(pauseButton.area());
 			default: // keyboard or gamepad only
 		}
 
@@ -55,7 +52,6 @@ class MobileControls extends FlxSpriteGroup implements ITouchSource
 			add(virtualPad);
 		if (hitbox != null)
 			add(hitbox);
-		add(pauseButton);
 
 		TouchInput.push(this);
 	}

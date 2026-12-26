@@ -737,11 +737,8 @@ class PlayState extends MusicBeatState
 			dadOpponent.dance();
 
 		if (!inCutscene) {
-			// pause the game if the game is allowed to pause and enter is pressed
+			// pause with the phone's back button (or ENTER on a keyboard)
 			var pausePressed:Bool = FlxG.keys.justPressed.ENTER;
-			#if mobile
-			pausePressed = pausePressed || (touchControls != null && touchControls.pauseButton.tapped);
-			#end
 			#if android
 			pausePressed = pausePressed || FlxG.android.justReleased.BACK;
 			#end

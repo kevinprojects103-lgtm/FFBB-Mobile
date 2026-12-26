@@ -15,13 +15,11 @@ import mobile.controls.MobileControls;
 import mobile.controls.TouchInput;
 
 /**
- * Touch settings screen (port of `AndroidControlsSubState`). It also edits the
- * audio offset, which the desktop game only allows with a keyboard.
+ * Touch settings screen (port of `AndroidControlsSubState`).
  */
 class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 {
 	var mode:ControlMode;
-	var offset:Float = 0;
 
 	var previewLayer:FlxGroup;
 	var previewPad:FlxVirtualPad;
@@ -29,17 +27,13 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 	var leftArrow:FlxSprite;
 	var rightArrow:FlxSprite;
 	var modeText:FlxText;
-	var offsetText:FlxText;
 	var hintText:FlxText;
 
-	var minusButton:FlxSpriteGroup;
-	var plusButton:FlxSpriteGroup;
 	var resetButton:FlxSpriteGroup;
 	var saveButton:FlxSpriteGroup;
 
 	var dragging:FlxButton;
 	var dragTouch:Int = 0;
-	var holdTime:Float = 0;
 	var openTime:Float = 0;
 	var point:FlxPoint = FlxPoint.get();
 
@@ -57,20 +51,13 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 
 		makeText(24, 60, FlxColor.YELLOW).text = 'Android Controls';
 		modeText = makeText(134, 48, FlxColor.WHITE);
-		offsetText = makeText(264, 36, FlxColor.WHITE);
 		hintText = makeText(346, 28, FlxColor.WHITE);
 
 		leftArrow = makeArrow(360, 'left');
 		rightArrow = makeArrow(872, 'right');
 
-		minusButton = makeButton(280, 250, 80, '-');
-		plusButton = makeButton(920, 250, 80, '+');
 		resetButton = makeButton(470, 400, 340, 'RESET BUTTONS');
 		saveButton = makeButton(440, 500, 400, 'SAVE AND BACK');
-
-		var savedOffset:Dynamic = Init.trueSettings.get('Offset');
-		offset = Std.isOfType(savedOffset, Float) ? savedOffset : 0;
-		changeOffset(0);
 
 		mode = MobileControls.getMode();
 		refreshPreview();
@@ -109,16 +96,10 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 
 			if (touch.justPressed)
 			{
-				holdTime = 0;
-
 				if (isOn(leftArrow))
 					changeMode(-1);
 				else if (isOn(rightArrow))
 					changeMode(1);
-				else if (isOn(minusButton))
-					changeOffset(-1);
-				else if (isOn(plusButton))
-					changeOffset(1);
 				else if (isOn(resetButton))
 					resetCustom();
 				else if (isOn(saveButton))
@@ -128,16 +109,6 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 				}
 				else if (mode == PAD_CUSTOM)
 					startDrag(touch.touchPointID);
-			}
-			else if (touch.pressed && (isOn(minusButton) || isOn(plusButton)))
-			{
-				// hold to keep changing
-				holdTime += elapsed;
-				if (holdTime > 0.5)
-				{
-					changeOffset(isOn(minusButton) ? -1 : 1);
-					holdTime = 0.44;
-				}
 			}
 
 			if (dragging != null && touch.touchPointID == dragTouch)
@@ -182,12 +153,6 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 		mode = (index + change + count) % count;
 
 		refreshPreview();
-	}
-
-	function changeOffset(change:Int):Void
-	{
-		offset += change;
-		offsetText.text = 'Audio offset: ' + (Math.round(offset * 10) / 10) + ' ms';
 	}
 
 	function resetCustom():Void
@@ -240,9 +205,6 @@ class MobileControlsSubState extends MusicBeatSubState implements ITouchSource
 		if (mode == PAD_CUSTOM)
 			MobileControls.saveCustom(previewPad);
 		MobileControls.setMode(mode);
-
-		Init.trueSettings.set('Offset', offset);
-		Init.saveSettings();
 
 		close();
 	}
