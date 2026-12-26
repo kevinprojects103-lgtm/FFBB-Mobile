@@ -1,0 +1,264 @@
+# Compila o APK do FFBB para Android.
+# Aba Actions -> "Android APK" -> Run workflow. Também roda a cada push no código.
+# O APK sai pronto em "Artifacts" (arquivo .apk direto, sem .zip por fora).
+#
+# Assinatura: por padrão usa a chave de TESTE que está no repositório (pública).
+# Para usar a sua, crie os secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD.
+
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "CPU do APK (universal = qualquer celular; arm64 = menor)"
+        type: choice
+        default: universal
+        options:
+          - universal
+          - arm64
+      limpar_cache:
+        description: "Compilar do zero, sem usar o cache"
+        type: boolean
+        default: false
+  push:
+    branches: [main, master]
+    paths:
+      - "source/**"
+      - "assets/**"
+      - "art/**"
+      - "android/**"
+      - "Project.xml"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+# Versões fixas. O código é da época do Flixel 4.11: não atualize uma sem testar.
+env:
+  HAXE_VERSION: "4.2.5"
+  HXCPP_VERSION: "4.2.1"
+  LIME_VERSION: "8.0.1"
+  OPENFL_VERSION: "9.2.1"
+  FLIXEL_VERSION: "4.11.0"
+  FLIXEL_ADDONS_VERSION: "2.11.0"
+  FLIXEL_UI_VERSION: "2.4.0"
+  NDK_VERSION: "r21e"
+  APK_ARCH: ${{ inputs.arch || 'universal' }}
+
+jobs:
+  apk:
+    name: Compilar APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - name: Conferir os arquivos do projeto
+        run: |
+          if [ ! -d source/mobile ] || [ ! -d android/audiocapture ]; then
+            echo "::error::O port Android ainda não está no repositório. Rode o workflow 'Extrair ZIP' primeiro."
+            exit 1
+          fi
+
+          faltando=0
+          for pasta in assets/images assets/songs; do
+            if [ ! -d "$pasta" ]; then
+              echo "::error::Falta a pasta $pasta no repositório. Sem os assets o jogo não abre."
+              faltando=1
+            fi
+          done
+          [ "$faltando" = 0 ]
+
+          # Ícone ausente não pode derrubar a compilação: ignora só o que não existir.
+          for icone in $(grep -oP '<icon path="\K[^"]+' Project.xml || true); do
+            if [ ! -f "$icone" ]; then
+              echo "::warning::Ícone $icone não encontrado, ignorando."
+              sed -i "\#<icon path=\"$icone\"#d" Project.xml
+            fi
+          done
+
+      - name: Java 11
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "11"
+
+      - name: Haxe
+        uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: ${{ env.HAXE_VERSION }}
+
+      - name: Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: ${{ env.NDK_VERSION }}
+          add-to-path: false
+
+      - name: Android SDK
+        run: |
+          # O sdkmanager atual exige Java 17; a compilação continua no Java 11.
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-29" "build-tools;29.0.3" > /dev/null
+
+      - name: Cache das bibliotecas
+        if: ${{ !inputs.limpar_cache }}
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/haxelib
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: libs-v1-${{ hashFiles('.github/workflows/android.yml') }}
+
+      - name: Cache do C++ (acelera as próximas compilações)
+        if: ${{ !inputs.limpar_cache }}
+        uses: actions/cache@v5
+        with:
+          path: ~/.hxcpp_cache
+          key: hxcpp-v1-${{ env.APK_ARCH }}-${{ env.HXCPP_VERSION }}-${{ github.run_id }}
+          restore-keys: |
+            hxcpp-v1-${{ env.APK_ARCH }}-${{ env.HXCPP_VERSION }}-
+
+      - name: Bibliotecas Haxe
+        run: |
+          mkdir -p "$HOME/haxelib"
+          haxelib setup "$HOME/haxelib"
+
+          libs=(
+            "hxcpp $HXCPP_VERSION"
+            "lime $LIME_VERSION"
+            "openfl $OPENFL_VERSION"
+            "flixel $FLIXEL_VERSION"
+            "flixel-addons $FLIXEL_ADDONS_VERSION"
+            "flixel-ui $FLIXEL_UI_VERSION"
+          )
+
+          for lib in "${libs[@]}"; do
+            read -r nome versao <<< "$lib"
+            pasta="$HOME/haxelib/$nome/${versao//./,}"
+            [ -d "$pasta" ] && continue
+            for tentativa in 1 2 3; do
+              haxelib install "$nome" "$versao" --always --quiet && break
+              rm -rf "$pasta"
+              sleep 15
+            done
+            [ -d "$pasta" ] || { echo "::error::Não consegui instalar $nome $versao"; exit 1; }
+          done
+
+          # Dependências podem ter puxado versões mais novas: fixa de novo no final.
+          for lib in "${libs[@]}"; do
+            read -r nome versao <<< "$lib"
+            haxelib set "$nome" "$versao" --always
+          done
+          haxelib list
+
+      - name: Ajustar os repositórios do Gradle
+        run: |
+          # O Lime 8.0.1 só aponta para o JCenter (aposentado) e o Google.
+          LIME_DIR="$HOME/haxelib/lime/${LIME_VERSION//./,}"
+          for arquivo in \
+            "$LIME_DIR/templates/android/template/build.gradle" \
+            "$LIME_DIR/dependencies/extension-api/build.gradle"; do
+            [ -f "$arquivo" ] || { echo "::error::Arquivo do Lime não encontrado: $arquivo"; exit 1; }
+            grep -q 'mavenCentral()' "$arquivo" || \
+              sed -i 's/^\([[:space:]]*\)jcenter()/\1google()\n\1mavenCentral()\n\1jcenter()/' "$arquivo"
+          done
+
+          mkdir -p "$HOME/.gradle"
+          printf '%s\n' \
+            'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8' \
+            'org.gradle.daemon=false' \
+            > "$HOME/.gradle/gradle.properties"
+
+      - name: Configurar o Lime
+        env:
+          NDK_PATH: ${{ steps.ndk.outputs.ndk-path }}
+        run: |
+          # A máquina do GitHub já traz outro NDK nas variáveis; precisa sobrescrever.
+          {
+            echo "ANDROID_SDK=$ANDROID_HOME"
+            echo "ANDROID_NDK_ROOT=$NDK_PATH"
+            echo "ANDROID_NDK_HOME=$NDK_PATH"
+            echo "ANDROID_SETUP=true"
+            echo "HXCPP_COMPILE_CACHE=$HOME/.hxcpp_cache"
+            echo "HXCPP_CACHE_MB=2048"
+          } >> "$GITHUB_ENV"
+
+          haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
+          haxelib run lime config ANDROID_NDK_ROOT "$NDK_PATH"
+          haxelib run lime config JAVA_HOME "$JAVA_HOME"
+          haxelib run lime config ANDROID_SETUP true
+
+      - name: Chave de assinatura própria (opcional)
+        env:
+          KS_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_BASE64" ]; then
+            echo "Usando a chave de teste do repositório."
+            exit 0
+          fi
+          echo "$KS_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          {
+            echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.keystore"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KS_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$KS_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=${KS_KEY_PASSWORD:-$KS_PASSWORD}"
+          } >> "$GITHUB_ENV"
+
+      - name: Compilar
+        run: |
+          opcoes=()
+          if [ "$APK_ARCH" = "arm64" ]; then opcoes+=("-DANDROID_ARM64_ONLY"); fi
+          haxelib run lime build android "${opcoes[@]}" 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Preparar o APK
+        run: |
+          apk=$(find export -type f -name '*-release.apk' | head -n 1)
+          if [ -z "$apk" ]; then
+            echo "::error::A compilação terminou sem gerar o APK. Veja o log."
+            exit 1
+          fi
+          mkdir -p dist
+          final="dist/FFBB-Android-$APK_ARCH.apk"
+          cp "$apk" "$final"
+          "$ANDROID_HOME/build-tools/29.0.3/apksigner" verify "$final"
+          {
+            echo "### APK pronto"
+            echo "Arquivo: \`FFBB-Android-$APK_ARCH.apk\` ($(du -h "$final" | cut -f1))"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enviar o APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/FFBB-Android-${{ env.APK_ARCH }}.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Enviar o log (só se der erro)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/build.log
+          archive: false
+          if-no-files-found: ignore
+          retention-days: 7
